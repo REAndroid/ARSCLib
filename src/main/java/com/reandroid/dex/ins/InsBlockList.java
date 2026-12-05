@@ -24,6 +24,8 @@ import com.reandroid.dex.data.MethodDef;
 import com.reandroid.dex.debug.DebugElementBlock;
 import com.reandroid.dex.program.InstructionLabel;
 import com.reandroid.dex.program.InstructionLabelSet;
+import com.reandroid.dex.smali.model.SmaliCodeSet;
+import com.reandroid.dex.smali.model.SmaliInstruction;
 import com.reandroid.utils.NumbersUtil;
 import com.reandroid.utils.ObjectsUtil;
 import com.reandroid.utils.collection.CombiningIterator;
@@ -86,6 +88,7 @@ public class InsBlockList extends BlockList<Ins> {
         return null;
     }
     public int addressOf(Ins instruction) {
+        //TestDex.log("addressOf: " + instruction.getOpcode());
         int count = size();
         int address = 0;
         for(int i = 0; i < count; i++) {
@@ -103,10 +106,15 @@ public class InsBlockList extends BlockList<Ins> {
     private Ins[] buildAddressMap() {
         int size = size();
         int address = 0;
-        updateCodeUnits();
-        Ins[] map = new Ins[getCodeUnits()];
+        Ins[] map = new Ins[size * 3];
+        int length = map.length;
         for(int i = 0; i < size; i++) {
             Ins ins = get(i);
+            if (address >= length) {
+                Ins[] update = new Ins[length + (size - i) * 3];
+                System.arraycopy(map, 0, update, 0, length);
+                map = update;
+            }
             map[address] = ins;
             address += ins.getCodeUnits();
         }
@@ -263,6 +271,14 @@ public class InsBlockList extends BlockList<Ins> {
         updateCodeUnits();
         mLocked = false;
     }
+    public void dropLink(Object lock) {
+        if (lock == null || lock != mLockedBy) {
+            return;
+        }
+        mLockedBy = null;
+        mLinked = false;
+    }
+
     private void unlinkTargets() {
         int size = size();
         for(int i = 0; i < size; i++) {
@@ -338,23 +354,53 @@ public class InsBlockList extends BlockList<Ins> {
         return outSizReference.get();
     }
     public void updateCodeUnits() {
+        updateCodeUnits(false);
+    }
+    public void updateCodeUnits(boolean refresh) {
         int address = 0;
         int outSize = 0;
         int count = size();
+        Ins payloadIns = null;
         for(int i = 0; i < count; i++) {
             Ins ins = get(i);
+            if (refresh) {
+                ins.refresh();
+            }
+            if (payloadIns == null && ins instanceof PayloadData) {
+                if ((address % 2) != 0) {
+                    payloadIns = ins;
+                }
+            }
             address += ins.getCodeUnits();
             outSize = NumbersUtil.max(ins.getOutSize(), outSize);
         }
         codeUnitsReference.set(address);
         outSizReference.set(outSize);
         blockAlign.align(address * 2);
+        alignPayload(payloadIns);
+    }
+    private void alignPayload(Ins payloadIns) {
+        if (payloadIns == null) {
+            return;
+        }
+        InstructionList instructionList = getParentInstance(InstructionList.class);
+        Ins previous = getPrevious(payloadIns);
+        if (previous != null && previous.is(Opcode.NOP)) {
+            instructionList.remove(previous);
+        } else {
+            instructionList.createAt(false, payloadIns.getIndex(), Opcode.NOP);
+        }
+        updateCodeUnits();
     }
 
     @Override
+    protected void refreshBlockElements() {
+        updateCodeUnits(true);
+    }
+
     protected void onRefreshed() {
         super.onRefreshed();
-        updateCodeUnits();
+        //updateCodeUnits();
         mLocked = false;
         mSecondUpdateRequired = false;
         unlink();
@@ -395,6 +441,8 @@ public class InsBlockList extends BlockList<Ins> {
         mLockedBy = new Object();
         mLocked = true;
         clearBlocks();
+        int address = 0;
+        int outSize = 0;
         int size = insBlockList.size();
         ensureCapacity(size);
         for(int i = 0; i < size; i++) {
@@ -402,10 +450,56 @@ public class InsBlockList extends BlockList<Ins> {
             Ins ins = coming.getOpcode().newInstance();
             add(ins);
             ins.merge(coming);
+            address += ins.getCodeUnits();
+            outSize = NumbersUtil.max(ins.getOutSize(), outSize);
         }
         mLocked = false;
         mLinked = false;
         mLockedBy = null;
-        updateCodeUnits();
+        codeUnitsReference.set(address);
+        outSizReference.set(outSize);
+        blockAlign.align(address * 2);
+    }
+
+    public void fromSmali(SmaliCodeSet smaliCodeSet) {
+        boolean empty = size() == 0;
+        Object obj = linkLocked();
+        ensureCapacity(smaliCodeSet.getInstructionsCount());
+        int address = 0;
+        int outSize = 0;
+        Iterator<SmaliInstruction> iterator = smaliCodeSet.getInstructions();
+        while (iterator.hasNext()) {
+            SmaliInstruction smaliInstruction = iterator.next();
+            Ins ins = smaliInstruction.getOpcode().newInstance();
+            add(ins);
+            ins.fromSmali(smaliInstruction);
+            address += ins.getCodeUnits();
+            outSize = NumbersUtil.max(ins.getOutSize(), outSize);
+        }
+        if (empty) {
+            dropLink(obj);
+        } else {
+            unlinkLocked(obj);
+        }
+        codeUnitsReference.set(address);
+        outSizReference.set(outSize);
+        blockAlign.align(address * 2);
+    }
+    @Override
+    public int hashCode() {
+        int hash = 0;
+        int size = size();
+        if (size != 0) {
+            hash = hash * 31 + get(0).hashCode();
+            if (size > 2) {
+                hash = hash * 31 + get(size / 2).hashCode();
+            }
+            if (size != 1) {
+                Ins last = get(size - 1);
+                hash = hash * 31 + last.hashCode();
+            }
+            hash = hash * 31 + size;
+        }
+        return hash;
     }
 }

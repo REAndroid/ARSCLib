@@ -28,9 +28,9 @@ import com.reandroid.dex.id.StringId;
 import com.reandroid.dex.ins.ConstNumber;
 import com.reandroid.dex.ins.ConstNumberLong;
 import com.reandroid.dex.ins.ConstString;
-import com.reandroid.dex.ins.InsExceptionHandler;
 import com.reandroid.dex.ins.Ins;
 import com.reandroid.dex.ins.InsBlockList;
+import com.reandroid.dex.ins.InsExceptionHandler;
 import com.reandroid.dex.ins.InsNop;
 import com.reandroid.dex.ins.NullInstruction;
 import com.reandroid.dex.ins.Opcode;
@@ -518,7 +518,6 @@ public class InstructionList extends FixedBlockContainer implements
     }
     public void merge(InstructionList instructionList) {
         getInsBlockList().merge(instructionList.getInsBlockList());
-        getInsBlockList().updateCodeUnits();
     }
     public void fromSmali(SmaliCodeSet smaliCodeSet) {
         int index = 0;
@@ -535,15 +534,20 @@ public class InstructionList extends FixedBlockContainer implements
     }
     public void fromSmali(int index, SmaliCodeSet smaliCodeSet) {
         InsBlockList insBlockList = getInsBlockList();
-        Object obj = insBlockList.linkLocked();
-        Iterator<SmaliInstruction> iterator = smaliCodeSet.getInstructions();
-        while (iterator.hasNext()) {
-            SmaliInstruction smaliInstruction = iterator.next();
-            Ins ins = createAt(index, smaliInstruction.getOpcode());
-            ins.fromSmali(smaliInstruction);
-            index ++;
+        if (insBlockList.size() == 0) {
+            insBlockList.fromSmali(smaliCodeSet);
+        } else {
+            Object obj = insBlockList.linkLocked();
+            insBlockList.ensureCapacity(smaliCodeSet.getInstructionsCount());
+            Iterator<SmaliInstruction> iterator = smaliCodeSet.getInstructions();
+            while (iterator.hasNext()) {
+                SmaliInstruction smaliInstruction = iterator.next();
+                Ins ins = createAt(index, smaliInstruction.getOpcode());
+                ins.fromSmali(smaliInstruction);
+                index ++;
+            }
+            insBlockList.unlinkLocked(obj);
         }
-        insBlockList.unlinkLocked(obj);
     }
     public void toSmali(SmaliMethod smaliMethod) {
         InsBlockList insBlockList = getInsBlockList();

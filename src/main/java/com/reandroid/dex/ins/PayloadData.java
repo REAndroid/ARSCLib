@@ -18,7 +18,6 @@ package com.reandroid.dex.ins;
 import com.reandroid.arsc.base.Block;
 import com.reandroid.arsc.item.IntegerReference;
 import com.reandroid.arsc.item.ShortItem;
-import com.reandroid.dex.data.InstructionList;
 import com.reandroid.dex.smali.SmaliRegion;
 import com.reandroid.dex.smali.model.SmaliInstruction;
 
@@ -57,36 +56,9 @@ public abstract class PayloadData<T extends PayloadEntry> extends Ins
             getInsBlockList().unlinkLocked(lock);
         }
     }
-    void updateNopAlignment() {
-        InstructionList instructionList = getInstructionList();
-        if (instructionList == null) {
-            return;
-        }
-        int position = instructionList.countUpTo(this);
-        if (position % 4 == 0) {
-            return;
-        }
-        InsNop insNop = getNopAlignment();
-        if (insNop != null) {
-            instructionList.remove(insNop);
-        } else {
-            instructionList.add(false, getIndex(), Opcode.NOP.newInstance());
-        }
-    }
-    private InsNop getNopAlignment() {
-        InstructionList instructionList = getInstructionList();
-        if (instructionList != null) {
-            Ins ins = instructionList.get(getIndex() - 1);
-            if (ins instanceof InsNop) {
-                return (InsNop) ins;
-            }
-        }
-        return null;
-    }
 
     @Override
     public void refresh() {
-        updateNopAlignment();
         super.refresh();
     }
 
