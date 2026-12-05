@@ -42,9 +42,11 @@ public class SmaliCodeSet extends SmaliSet<SmaliCode> {
     private int addressOffset;
     private SmaliNullInstruction nullInstruction;
     private Map<String, SmaliLabel> labelMap;
+    private int mInstructionsCount;
 
     public SmaliCodeSet() {
         super();
+        this.mInstructionsCount = -1;
     }
 
     public int getAddressOffset() {
@@ -57,20 +59,50 @@ public class SmaliCodeSet extends SmaliSet<SmaliCode> {
     public void updateAddresses() {
         int address = getAddressOffset();
         int size = size();
+        SmaliInstruction payloadInstruction = null;
+        int insCount = 0;
         for (int i = 0; i < size; i++) {
             SmaliCode code = getSuper(i);
             code.setIndex(i);
             if (code instanceof SmaliInstruction) {
                 SmaliInstruction ins = (SmaliInstruction) code;
                 ins.setAddress(address);
+                if (payloadInstruction == null && ins instanceof SmaliInstructionPayload) {
+                    if ((address % 2) != 0) {
+                        payloadInstruction = ins;
+                    }
+                }
                 address += ins.getCodeUnits();
+                insCount ++;
             }
         }
+        this.mInstructionsCount = insCount;
         SmaliInstruction instruction = getNullInstruction();
         if (instruction != null) {
             instruction.setAddress(address);
         }
+        alignPayload(payloadInstruction);
     }
+    private void alignPayload(SmaliInstruction payloadIns) {
+        if (payloadIns == null) {
+            return;
+        }
+        SmaliInstruction previous = payloadIns.getPrevious();
+        if (previous != null && previous.is(Opcode.NOP)) {
+            remove(previous.getIndex());
+        } else {
+            newInstruction(payloadIns.getIndex(), Opcode.NOP);
+        }
+        updateAddresses();
+    }
+    public int getInstructionsCount() {
+        int count = this.mInstructionsCount;
+        if (count < 0) {
+            count = size();
+        }
+        return count;
+    }
+
     public Iterator<SmaliInstruction> getSourcingInstructions(InstructionLabel label) {
         if (label != null) {
             return InstanceIterator.of(iterator(), SmaliInstruction.class,
