@@ -114,6 +114,7 @@ public class InsBlockList extends BlockList<Ins> {
                 Ins[] update = new Ins[length + (size - i) * 3];
                 System.arraycopy(map, 0, update, 0, length);
                 map = update;
+                length = map.length;
             }
             map[address] = ins;
             address += ins.getCodeUnits();
