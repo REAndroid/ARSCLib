@@ -106,12 +106,15 @@ public class InsBlockList extends BlockList<Ins> {
     private Ins[] buildAddressMap() {
         int size = size();
         int address = 0;
-        Ins[] map = new Ins[size * 3];
-        int length = map.length;
+        int length = getCodeUnits();
+        if (length < size) {
+            length = size;
+        }
+        Ins[] map = new Ins[length];
         for(int i = 0; i < size; i++) {
             Ins ins = get(i);
             if (address >= length) {
-                Ins[] update = new Ins[length + (size - i) * 3];
+                Ins[] update = new Ins[address + (size - i) * 3];
                 System.arraycopy(map, 0, update, 0, length);
                 map = update;
                 length = map.length;
