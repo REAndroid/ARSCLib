@@ -91,7 +91,13 @@ public class SmaliCodeSet extends SmaliSet<SmaliCode> {
         if (previous != null && previous.is(Opcode.NOP)) {
             remove(previous.getIndex());
         } else {
-            newInstruction(payloadIns.getIndex(), Opcode.NOP);
+            int index;
+            if (previous != null) {
+                index = previous.getIndex() + 1;
+            } else {
+                index = payloadIns.getIndex();
+            }
+            newInstruction(index, Opcode.NOP);
         }
         updateAddresses();
     }
