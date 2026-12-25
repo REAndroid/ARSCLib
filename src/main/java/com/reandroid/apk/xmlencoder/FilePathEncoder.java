@@ -31,7 +31,6 @@ import com.reandroid.xml.source.XMLParserSource;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import java.util.zip.ZipEntry;
 
 public class FilePathEncoder {
     private final ApkModule apkModule;
@@ -106,7 +105,7 @@ public class FilePathEncoder {
     }
     private InputSource createRawFileInputSource(String path, File resFile) {
         FileInputSource inputSource = new FileInputSource(resFile, path);
-        inputSource.setMethod(ZipEntry.STORED);
+        apkModule.getUncompressedFiles().apply(inputSource);
         return inputSource;
     }
     private InputSource createXMLEncodeInputSource(PackageBlock packageBlock, String path, File resFile) {
