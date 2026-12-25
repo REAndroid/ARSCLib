@@ -26,6 +26,7 @@ import com.reandroid.archive.io.ZipOutput;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.zip.Deflater;
 
 public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> implements Closeable {
     private final Object mLock = new Object();
@@ -36,12 +37,14 @@ public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> i
     private APKLogger apkLogger;
     private WriteProgress writeProgress;
     private final HeaderInterceptorChain interceptorChain;
+    private int compressionLevel;
 
     public ApkWriter(T zipOutput, InputSource[] sources){
         this.zipOutput = zipOutput;
         this.inputSources = sources;
         this.zipAligner = ZipAligner.apkAligner();
         this.interceptorChain = HeaderInterceptorChain.createDefault();
+        this.compressionLevel = Deflater.DEFAULT_COMPRESSION;
     }
 
     public void write()throws IOException {
@@ -115,6 +118,7 @@ public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> i
             InputSource inputSource = sources[i];
             OUT out = toOutputSource(inputSource);
             out.setHeaderInterceptor(interceptorChain);
+            out.setCompressionLevel(getCompressionLevel());
             results[i] = out;
         }
         return results;
@@ -136,6 +140,22 @@ public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> i
     }
     InputSource[] getInputSources() {
         return inputSources;
+    }
+    public int getCompressionLevel() {
+        return compressionLevel;
+    }
+    /**
+     * Sets the deflate level for entries that this writer compresses, the values
+     * are the same as in {@link Deflater}: -1 (default) or 0 to 9.
+     * {@link ApkFileWriter} copies unchanged entries of an archive as they are.
+     * */
+    public void setCompressionLevel(int compressionLevel) {
+        if (compressionLevel < Deflater.DEFAULT_COMPRESSION ||
+                compressionLevel > Deflater.BEST_COMPRESSION) {
+            throw new IllegalArgumentException(
+                    "Invalid compression level: " + compressionLevel);
+        }
+        this.compressionLevel = compressionLevel;
     }
     public ZipAligner getZipAligner(){
         return zipAligner;
