@@ -22,7 +22,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.zip.ZipEntry;
 
 public class DexFileRawEncoder implements DexEncoder {
     private APKLogger apkLogger;
@@ -45,9 +44,7 @@ public class DexFileRawEncoder implements DexEncoder {
         for (File file : dexFileList) {
             String name = file.getName();
             FileInputSource fileInputSource = new FileInputSource(file, name);
-            fileInputSource.setMethod(ZipEntry.STORED);
             DexFileInputSource inputSource = new DexFileInputSource(name, fileInputSource);
-            inputSource.setMethod(ZipEntry.STORED);
             results.add(inputSource);
             logVerbose(name);
         }

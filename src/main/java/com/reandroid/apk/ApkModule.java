@@ -1187,6 +1187,8 @@ public class ApkModule implements ApkFile, Closeable {
             setTableOriginalSource(inputSource);
         }
         addInputSource(inputSource);
+        // Otherwise updateUncompressedFiles() resets the method on writing
+        getUncompressedFiles().addPath(inputSource);
     }
 
     @Override
