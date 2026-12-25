@@ -130,6 +130,9 @@ public abstract class ApkModuleEncoder extends ApkModuleCoder{
         PathMap pathMap = new PathMap();
         JSONArray jsonArray = new JSONArray(file);
         pathMap.fromJson(jsonArray);
+        restorePathMap(pathMap);
+    }
+    void restorePathMap(PathMap pathMap) {
         pathMap.restore(getApkModule());
     }
     private void scanRootDir(File mainDirectory) {

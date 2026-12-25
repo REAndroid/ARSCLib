@@ -20,6 +20,7 @@ import com.reandroid.utils.HexUtil;
 import com.reandroid.utils.StringsUtil;
 import com.reandroid.utils.io.FileUtil;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -117,7 +118,12 @@ public class PathSanitizer {
             return;
         }
         if (!sanitizeResourceFiles) {
-            mSanitizedPaths.addAll(map.keySet());
+            // Keep the original paths, except those that can not be extracted on all platforms
+            for (Map.Entry<String, ResFile> entry : map.entrySet()) {
+                if (isPortablePath(entry.getValue().getFilePath())) {
+                    mSanitizedPaths.add(entry.getKey());
+                }
+            }
         } else {
             logMessage("Sanitizing resource files ...");
             for (ResFile resFile : map.values()) {
@@ -180,7 +186,7 @@ public class PathSanitizer {
         return builder.toString();
     }
     private boolean shouldIgnore(String path) {
-        return path.startsWith("lib/") && path.endsWith(".so");
+        return path.startsWith("lib/") && path.endsWith(".so") && isPortablePath(path);
     }
 
     public void setApkLogger(APKLogger apkLogger) {
@@ -210,7 +216,7 @@ public class PathSanitizer {
     }
     private static String createUniqueHashName(String name) {
         String ext = FileUtil.getExtension(name);
-        if (ext.length() > 10) {
+        if (ext.length() > 10 || ext.equals(".")) {
             ext = "";
         }
         if (ext.length() != 0 && !StringsUtil.isAzOrDigitsOr(ext, new char[]{'.'})) {
@@ -222,7 +228,7 @@ public class PathSanitizer {
         String dir = FileUtil.getParent(path);
         String name = FileUtil.getNameWoExtension(path);
         String ext = FileUtil.getExtension(path);
-        if (ext.length() > 10) {
+        if (ext.length() > 10 || ext.equals(".")) {
             ext = "";
         }
         if (ext.length() != 0 && !StringsUtil.isAzOrDigitsOr(ext, new char[]{'.'})) {
@@ -231,12 +237,39 @@ public class PathSanitizer {
         name = HexUtil.toHex8(name + "_", path.hashCode());
         return dir + name + ext;
     }
+    private static boolean isPortablePath(String path) {
+        for (String name : StringsUtil.split(path, '/')) {
+            if (!isPortableSimpleName(name)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    /**
+     * Checks for names that are not allowed on Windows, see
+     * https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
+     * */
+    private static boolean isPortableSimpleName(String name) {
+        int length = name.length();
+        for (int i = 0; i < length; i++) {
+            char ch = name.charAt(i);
+            if (ch < ' ' || WINDOWS_RESERVED_CHARS.indexOf(ch) >= 0) {
+                return false;
+            }
+        }
+        if (name.endsWith(".") || name.endsWith(" ")) {
+            return false;
+        }
+        int i = name.indexOf('.');
+        String device = i < 0 ? name : name.substring(0, i);
+        return !WINDOWS_RESERVED_NAMES.contains(device.trim().toUpperCase());
+    }
     private static boolean isGoodSimpleName(String name, boolean ignoreSpace) {
         if (name == null) {
             return false;
         }
         int length = name.length();
-        if (length == 0 || length >= MAX_NAME_LENGTH) {
+        if (length == 0 || length >= MAX_NAME_LENGTH || !isPortableSimpleName(name)) {
             return false;
         }
         boolean spaceFound = false;
@@ -333,6 +366,11 @@ public class PathSanitizer {
         return map;
     }
 
+    private static final String WINDOWS_RESERVED_CHARS = "<>:\"|?*\\";
+    private static final Set<String> WINDOWS_RESERVED_NAMES = new HashSet<>(Arrays.asList(
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"));
     private static final int MAX_NAME_LENGTH = 140;
     private static final int MAX_PATH_LENGTH = 4096;
 }

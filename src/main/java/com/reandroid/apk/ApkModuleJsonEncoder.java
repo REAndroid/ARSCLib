@@ -37,6 +37,15 @@ public class ApkModuleJsonEncoder extends ApkModuleEncoder {
     }
 
     @Override
+    void restorePathMap(PathMap pathMap) {
+        if (pathMap.size() != 0) {
+            // The json table has the sanitized paths, only a loaded table is restored
+            getApkModule().getTableBlock();
+        }
+        super.restorePathMap(pathMap);
+    }
+
+    @Override
     public ApkModule getApkModule() {
         if (apkModule == null) {
             apkModule = new ApkModule();
