@@ -281,11 +281,12 @@ public class StringItem extends StringBlock implements
         } else {
             offLen = decodeUtf16StringByteLength(encodedBytes);
         }
+        // CharsetDecoder is not thread safe, do not share it
         CharsetDecoder charsetDecoder;
         if (isUtf8) {
-            charsetDecoder = UTF8_DECODER;
+            charsetDecoder = StandardCharsets.UTF_8.newDecoder();
         } else {
-            charsetDecoder = UTF16LE_DECODER;
+            charsetDecoder = StandardCharsets.UTF_16LE.newDecoder();
         }
         try {
             ByteBuffer buffer = ByteBuffer.wrap(encodedBytes, offLen[0], offLen[1]);
@@ -300,7 +301,7 @@ public class StringItem extends StringBlock implements
     private String tryThreeByteDecoder(byte[] bytes, int offset, int length) {
         try {
             ByteBuffer byteBuffer = ByteBuffer.wrap(bytes, offset, length);
-            CharBuffer charBuffer = DECODER_3B.decode(byteBuffer);
+            CharBuffer charBuffer = new ThreeByteCharsetDecoder().decode(byteBuffer);
             return charBuffer.toString();
         } catch (CharacterCodingException e) {
             return new String(bytes, offset, length, StandardCharsets.UTF_8);
@@ -621,9 +622,6 @@ public class StringItem extends StringBlock implements
         }
         return result;
     }
-
-    private static final CharsetDecoder UTF16LE_DECODER = StandardCharsets.UTF_16LE.newDecoder();
-    private static final CharsetDecoder DECODER_3B = ThreeByteCharsetDecoder.INSTANCE;
 
     public static final String NAME_string = ObjectsUtil.of("string");
     public static final String NAME_spans = ObjectsUtil.of("spans");
