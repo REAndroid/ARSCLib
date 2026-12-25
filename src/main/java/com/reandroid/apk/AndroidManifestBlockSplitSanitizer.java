@@ -42,12 +42,14 @@ public class AndroidManifestBlockSplitSanitizer {
         this.removeAttributeList = CollectionUtil.asHashSet(
                 XMLPath.newElement(XMLPath.ANY_ELEMENT_PATH)
                         .attribute(AndroidManifest.ID_isFeatureSplit)
+                        .alternate(AndroidManifest.ID_splitName)
                         .alternate(AndroidManifest.ID_splitTypes)
                         .alternate(AndroidManifest.ID_requiredSplitTypes)
                         .alternate(AndroidManifest.ID_isSplitRequired)
                         .alternate(AndroidManifest.ID_isolatedSplits)
                         .alternate(AndroidManifest.NAME_split)
                         .alternate(AndroidManifest.NAME_isFeatureSplit)
+                        .alternate(AndroidManifest.NAME_splitName)
                         .alternate(AndroidManifest.NAME_splitTypes)
                         .alternate(AndroidManifest.NAME_requiredSplitTypes)
                         .alternate(AndroidManifest.NAME_isolatedSplits)
@@ -76,7 +78,7 @@ public class AndroidManifestBlockSplitSanitizer {
         return this;
     }
     public AndroidManifestBlockSplitSanitizer addElement(XMLPath xmlPath) {
-        removeAttributeList.add(xmlPath);
+        removeElementList.add(xmlPath);
         return this;
     }
 

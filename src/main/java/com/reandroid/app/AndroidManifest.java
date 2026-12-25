@@ -94,6 +94,7 @@ public interface AndroidManifest {
     int ID_resource = ObjectsUtil.of(0x01010025);
     int ID_roundIcon = ObjectsUtil.of(0x0101052c);
     int ID_screenOrientation = ObjectsUtil.of(0x0101001e);
+    int ID_splitName = ObjectsUtil.of(0x01010549);
     int ID_splitTypes = ObjectsUtil.of(0x0101064f);
     int ID_targetActivity = ObjectsUtil.of(0x01010202);
     int ID_targetSdkVersion = ObjectsUtil.of(0x01010270);
@@ -129,6 +130,7 @@ public interface AndroidManifest {
     String NAME_roundIcon = ObjectsUtil.of("roundIcon");
     String NAME_screenOrientation = ObjectsUtil.of("screenOrientation");
     String NAME_split = ObjectsUtil.of("split");
+    String NAME_splitName = ObjectsUtil.of("splitName");
     String NAME_splitTypes = ObjectsUtil.of("splitTypes");
     String NAME_targetActivity = ObjectsUtil.of("targetActivity");
     String NAME_targetSdkVersion = ObjectsUtil.of("targetSdkVersion");
