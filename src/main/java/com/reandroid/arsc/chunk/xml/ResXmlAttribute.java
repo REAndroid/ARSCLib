@@ -720,6 +720,9 @@ public class ResXmlAttribute extends AttributeValue implements
         } else {
             name = getName(false);
         }
+        if (getNameId() == 0) {
+            name = XmlSanitizer.escapeName(name);
+        }
         String uri;
         if (decode) {
             uri = decodeUri();
@@ -731,7 +734,7 @@ public class ResXmlAttribute extends AttributeValue implements
     public ResourceEntry encodeAttributeName(String uri, String prefix, String name) throws IOException {
         setNamespace(uri, prefix);
         if (!Namespace.Util.isValidUri(uri) || Namespace.Util.isExternalUri(uri)) {
-            setName(name, 0);
+            setName(XmlSanitizer.unEscapeName(name), 0);
             return null;
         }
         ResourceEntry resourceEntry = super.encodeAttrName(prefix, name);
@@ -740,7 +743,7 @@ public class ResXmlAttribute extends AttributeValue implements
         }
         prefix = StringsUtil.emptyToNull(prefix);
         if (prefix == null) {
-            setName(name, 0);
+            setName(XmlSanitizer.unEscapeName(name), 0);
             return null;
         }
         throw new IOException("Unknown attribute name '" + prefix + ":" + name + "'");
@@ -836,10 +839,11 @@ public class ResXmlAttribute extends AttributeValue implements
         return toXml(false);
     }
     public XMLAttribute toXml(boolean decode) {
-        if (decode) {
-            return new XMLAttribute(decodeName(false), decodeValue());
+        String name = decode ? decodeName(false) : getName(false);
+        if (getNameId() == 0) {
+            name = XmlSanitizer.escapeName(name);
         }
-        return new XMLAttribute(getName(false), decodeValue(false));
+        return new XMLAttribute(name, decodeValue(decode));
     }
     @Override
     public String toString() {

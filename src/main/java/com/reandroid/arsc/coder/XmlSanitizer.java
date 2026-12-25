@@ -15,6 +15,8 @@
  */
 package com.reandroid.arsc.coder;
 
+import com.reandroid.utils.HexUtil;
+
 public class XmlSanitizer {
 
     public static String escapeQuote(String text){
@@ -63,6 +65,88 @@ public class XmlSanitizer {
         return text.substring(1, text.length()-1);
     }
 
+    /**
+     * Escapes characters that xml does not allow in a name without prefix,
+     * as _xHHHH_ (the format of SQL/XML, ISO/IEC 9075-14).
+     * For example ":tint" becomes "_x003A_tint"
+     * */
+    public static String escapeName(String name){
+        if(name == null){
+            return null;
+        }
+        StringBuilder builder = null;
+        int length = name.length();
+        for(int i = 0; i < length; i++){
+            char ch = name.charAt(i);
+            boolean valid = i == 0 ? isNameStart(ch) : isNamePart(ch);
+            if(valid && !looksEscapedName(name, i)){
+                if(builder != null){
+                    builder.append(ch);
+                }
+                continue;
+            }
+            if(builder == null){
+                builder = new StringBuilder(length + 7);
+                builder.append(name, 0, i);
+            }
+            builder.append("_x");
+            builder.append(HexUtil.toHex(null, ch, 4).toUpperCase());
+            builder.append('_');
+        }
+        return builder == null ? name : builder.toString();
+    }
+    public static String unEscapeName(String name){
+        if(name == null || !name.contains("_x")){
+            return name;
+        }
+        int length = name.length();
+        StringBuilder builder = new StringBuilder(length);
+        int i = 0;
+        while(i < length){
+            int end = i + 6;
+            if(end < length && name.charAt(end) == '_' && looksEscapedName(name, i)){
+                builder.append((char) Integer.parseInt(name.substring(i + 2, end), 16));
+                i = end + 1;
+            }else {
+                builder.append(name.charAt(i));
+                i++;
+            }
+        }
+        return builder.toString();
+    }
+    private static boolean looksEscapedName(String name, int offset){
+        int end = offset + 6;
+        if(end > name.length() || !name.startsWith("_x", offset)){
+            return false;
+        }
+        for(int i = offset + 2; i < end; i++){
+            if(!HexUtil.isHexChar(name.charAt(i))){
+                return false;
+            }
+        }
+        return true;
+    }
+    // See NameStartChar on https://www.w3.org/TR/xml/#NT-NameStartChar, without ':'
+    private static boolean isNameStart(char ch){
+        return (ch >= 'a' && ch <= 'z')
+                || (ch >= 'A' && ch <= 'Z')
+                || ch == '_'
+                || (ch >= 0xC0 && ch <= 0x2FF && ch != 0xD7 && ch != 0xF7)
+                || (ch >= 0x370 && ch <= 0x1FFF && ch != 0x37E)
+                || ch == 0x200C || ch == 0x200D
+                || (ch >= 0x2070 && ch <= 0x218F)
+                || (ch >= 0x2C00 && ch <= 0x2FEF)
+                || (ch >= 0x3001 && ch <= 0xD7FF)
+                || (ch >= 0xF900 && ch <= 0xFDCF)
+                || (ch >= 0xFDF0 && ch <= 0xFFFD);
+    }
+    private static boolean isNamePart(char ch){
+        return isNameStart(ch)
+                || (ch >= '0' && ch <= '9')
+                || ch == '-' || ch == '.' || ch == 0xB7
+                || (ch >= 0x300 && ch <= 0x36F)
+                || ch == 0x203F || ch == 0x2040;
+    }
     private static boolean shouldUnEscape(String text){
         if(text == null || text.length() < 2){
             return false;

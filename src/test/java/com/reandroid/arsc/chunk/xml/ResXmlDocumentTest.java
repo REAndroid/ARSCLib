@@ -4,6 +4,7 @@ import com.reandroid.apk.AndroidFrameworks;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.model.ResourceLibrary;
+import com.reandroid.arsc.value.DataType;
 import com.reandroid.common.Namespace;
 import com.reandroid.xml.XMLFactory;
 import org.junit.Assert;
@@ -142,6 +143,40 @@ public class ResXmlDocumentTest {
         org = org.replaceAll("\\s+", "");
         decoded = decoded.replaceAll("\\s+", "");
         Assert.assertEquals(org, decoded);
+    }
+    @Test
+    public void testAttributeNameNotAllowedOnXml() throws XmlPullParserException, IOException {
+        ApkModule apkModule = createEmptyApkModule();
+        ResXmlDocument document = new ResXmlDocument();
+        document.setApkFile(apkModule);
+        ResXmlElement root = document.getOrCreateElement("ImageButton");
+        root.getOrCreateAndroidAttribute("tint", 0x01010121)
+                .setTypeAndData(DataType.REFERENCE, 0x01060000);
+        ResXmlAttribute attribute = root.newAttribute();
+        attribute.setName(":tint", 0);
+        attribute.setTypeAndData(DataType.REFERENCE, 0x01060001);
+        document.refreshFull();
+
+        StringWriter writer = new StringWriter();
+        XmlSerializer serializer = XMLFactory.newSerializer(writer);
+        document.serialize(serializer);
+        writer.close();
+        String xml = writer.toString();
+        Assert.assertTrue(xml, xml.contains(" _x003A_tint=\"@android:color/"));
+        Assert.assertTrue(document.toXml(true).toString().contains(" _x003A_tint="));
+
+        ResXmlDocument encoded = new ResXmlDocument();
+        encoded.setApkFile(apkModule);
+        encoded.parse(XMLFactory.newPullParser(xml));
+        root = encoded.getDocumentElement();
+        Assert.assertEquals(2, root.getAttributeCount());
+        attribute = root.getAttributeAt(1);
+        Assert.assertEquals(":tint", attribute.getName());
+        Assert.assertEquals(0, attribute.getNameId());
+        Assert.assertNull(attribute.getUri());
+        Assert.assertEquals(0x01060001, attribute.getData());
+        Assert.assertEquals(0x01060000,
+                root.searchAttributeByResourceId(0x01010121).getData());
     }
     private static ApkModule createEmptyApkModule() throws IOException {
         ApkModule apkModule = new ApkModule();
