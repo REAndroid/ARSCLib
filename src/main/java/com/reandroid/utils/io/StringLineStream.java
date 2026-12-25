@@ -16,6 +16,7 @@
 package com.reandroid.utils.io;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 
 public class StringLineStream implements Iterator<String>, Closeable {
@@ -93,7 +94,7 @@ public class StringLineStream implements Iterator<String>, Closeable {
     }
     private BufferedReader getReader(){
         if(mReader == null){
-            mReader = new BufferedReader(new InputStreamReader(inputStream));
+            mReader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
         }
         return mReader;
     }
