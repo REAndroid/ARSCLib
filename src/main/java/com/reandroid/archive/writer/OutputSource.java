@@ -36,6 +36,7 @@ class OutputSource {
     private LocalFileHeader lfh;
     private APKLogger apkLogger;
     private HeaderInterceptor headerInterceptor;
+    private int compressionLevel = Deflater.DEFAULT_COMPRESSION;
 
     OutputSource(InputSource inputSource){
         this.inputSource = inputSource;
@@ -50,7 +51,7 @@ class OutputSource {
 
         if(inputSource.getMethod() != Archive.STORED){
             DeflaterOutputStream deflaterInputStream =
-                    new DeflaterOutputStream(rawCounter, new Deflater(Deflater.DEFAULT_COMPRESSION, true), true);
+                    new DeflaterOutputStream(rawCounter, new Deflater(compressionLevel, true), true);
             deflateCounter = new CountingOutputStream<>(deflaterInputStream, false);
         }
         if(deflateCounter != null){
@@ -98,6 +99,9 @@ class OutputSource {
         lfh.writeBytes(zipOutput.getOutputStream());
     }
 
+    void setCompressionLevel(int compressionLevel) {
+        this.compressionLevel = compressionLevel;
+    }
     public void setHeaderInterceptor(HeaderInterceptor interceptor) {
         this.headerInterceptor = interceptor;
     }
