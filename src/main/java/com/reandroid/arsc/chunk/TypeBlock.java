@@ -49,7 +49,7 @@ public class TypeBlock extends Chunk<TypeHeader>
 
 
     TypeBlock(TypeHeader header, int id) {
-        super(2, header);
+        super(3, header);
 
         header.setId(id);
 
@@ -57,6 +57,7 @@ public class TypeBlock extends Chunk<TypeHeader>
         this.mEntryArray = new EntryItemList(header, entryOffsets);
 
         setupBlock(entryOffsets);
+        setupBlock(mEntryArray.getOffsetPadding());
         setupBlock(mEntryArray);
     }
     public TypeBlock(int id) {

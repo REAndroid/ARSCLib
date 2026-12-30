@@ -18,6 +18,7 @@ package com.reandroid.arsc.list;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.header.TypeHeader;
+import com.reandroid.arsc.item.ByteArray;
 import com.reandroid.arsc.item.IntegerReference;
 import com.reandroid.arsc.item.OffsetItem;
 import com.reandroid.arsc.pool.SpecStringPool;
@@ -35,11 +36,23 @@ import java.util.Iterator;
 public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert<JSONArray> {
 
     private final TypeHeader header;
+    /** entriesStart must be 4 byte aligned: an odd number of 16 bit offsets needs 2 padding bytes */
+    private final ByteArray offsetPadding = new ByteArray();
 
     public EntryItemList(TypeHeader header, EntryItemOffsetList offsetList) {
         super(header.entriesStart(), offsetList, Entry.CREATOR);
         this.header = header;
         header.setOffsetTypeChangedListener(EntryItemList.this::onOffsetTypeChanged);
+    }
+
+    public ByteArray getOffsetPadding() {
+        return offsetPadding;
+    }
+    @Override
+    protected void onPreRefresh() {
+        super.onPreRefresh();
+        boolean odd = header.isOffset16() && (getCountReference().get() & 1) != 0;
+        offsetPadding.setSize(odd ? 2 : 0);
     }
 
     public Entry getEntry(int entryId) {
